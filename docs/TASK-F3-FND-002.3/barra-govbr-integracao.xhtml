@@ -1,0 +1,328 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="pt" lang="pt">
+<head>
+  <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+  <title>Censo Fácil - Integração da Barra Gov.Br Unificada</title>
+  <style type="text/css">
+    /* <![CDATA[ */
+    /* Design Tokens do Censo Fácil (Univers + Azul IBGE) */
+    :root {
+      --color-primary-pure: #0033A0;   /* Azul IBGE Pantone 286 C */
+      --color-primary-dark: #002680;   /* Hover e estados ativos */
+      --color-primary-light: #3366CC;  /* Fundos de destaque */
+      --color-neutral-white: #FFFFFF;  /* Fundo principal */
+      --color-neutral-light: #F5F5F5;  /* Cards e caixas de texto */
+      --color-neutral-medium: #C5D4EB; /* Bordas e divisores */
+      --color-neutral-dark: #071D41;   /* Cabeçalhos e textos principais */
+      --color-text-primary: #1C1C1E;   /* Corpo do texto principal (Contraste > 15:1) */
+      --color-text-secondary: #555770; /* Textos auxiliares e legendas */
+      --font-family-ui: "Univers LT Std", "Univers", Arial, sans-serif; /* Tipografia oficial */
+    }
+
+    body {
+      background-color: var(--color-neutral-white);
+      color: var(--color-text-primary);
+      font-family: var(--font-family-ui);
+      margin: 0;
+      padding: 0;
+      font-size: 16px;
+    }
+
+    /* 1. Área de Marcação: Atalhos de Acessibilidade (Skip Links) */
+    .skip-links-container {
+      position: absolute;
+      top: -100px;
+      left: 0;
+      width: 100%;
+      z-index: 2000;
+      background-color: var(--color-neutral-dark);
+      padding: 8px 0;
+      text-align: center;
+      transition: top 0.2s ease;
+    }
+
+    .skip-links-container:focus-within {
+      top: 0;
+    }
+
+    .skip-link {
+      color: var(--color-neutral-white);
+      text-decoration: none;
+      font-weight: 700;
+      padding: 8px 16px;
+      margin: 0 8px;
+      display: inline-block;
+      font-size: 14px;
+      border: 1px solid var(--color-neutral-white);
+      min-height: 24px; /* Target size mínimo */
+    }
+
+    .skip-link:focus-visible {
+      outline: 3px solid #FFFFFF;
+      outline-offset: 2px;
+    }
+
+    /* 2. Configurações de Acessibilidade de Foco (WCAG 2.2 AA) */
+    html {
+      scroll-behavior: smooth;
+      scroll-padding-top: 96px; /* Impede que a Barra Gov.Br fixa oculte o elemento focado */
+    }
+
+    *:focus-visible {
+      outline: 3px solid var(--color-primary-pure, #0033A0) !important;
+      outline-offset: 2px !important;
+      border-radius: 4px !important;
+    }
+
+    /* 3. Estilização da Barra Gov.Br Fixa */
+    #barra-govbr-container {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 80px;
+      background-color: var(--color-primary-pure);
+      border-bottom: 2px solid var(--color-neutral-medium);
+      z-index: 1000; /* Garante que a barra sobreponha o conteúdo do formulário */
+    }
+
+    /* A Barra Gov.Br renderiza seu conteúdo interno dinamicamente.
+       Este estilo garante que o container tenha a altura correta. */
+
+    /* 4. Layout Responsivo do Aplicativo */
+    .app-layout {
+      padding-top: 96px; /* Desloca o início do conteúdo principal para baixo da barra fixa */
+      box-sizing: border-box;
+      padding-left: 16px;
+      padding-right: 16px;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    .main-heading {
+      color: var(--color-primary-pure);
+      font-weight: 700; /* Univers 65 Bold */
+      font-size: 1.5rem; /* 24px */
+      margin-top: 0;
+      margin-bottom: 16px;
+    }
+
+    .text-body {
+      font-size: 1rem; /* 16px para legibilidade do Seu José */
+      line-height: 1.5;
+      color: var(--color-text-primary);
+      margin: 0 0 16px 0;
+    }
+
+    /* Área de demonstração do status de autenticação */
+    .auth-status {
+      background-color: var(--color-neutral-light);
+      border: 1px solid var(--color-neutral-medium);
+      border-radius: 8px;
+      padding: 16px;
+      margin-top: 16px;
+    }
+
+    .auth-status h2 {
+      font-size: 1.125rem;
+      font-weight: 700;
+      color: var(--color-neutral-dark);
+      margin-top: 0;
+      margin-bottom: 8px;
+    }
+
+    .auth-status .status-indicator {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .status-dot {
+      display: inline-block;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+    }
+
+    .status-dot.online {
+      background-color: #4CAF50;
+    }
+
+    .status-dot.offline {
+      background-color: #E53935;
+    }
+
+    .status-dot.loading {
+      background-color: #F5A623;
+      animation: pulse 1.5s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+    /* ]]> */
+  </style>
+</head>
+<body>
+  <!-- Área de Marcação e-MAG: Atalhos de Acessibilidade (Skip Links) -->
+  <div class="skip-links-container" id="skip-links-box">
+    <a href="#main-content" accesskey="1" class="skip-link" id="link-conteudo">Ir para o conteúdo principal (Atalho 1)</a>
+    <a href="#main-menu" accesskey="2" class="skip-link" id="link-menu">Ir para o menu de navegação (Atalho 2)</a>
+    <a href="#form-search" accesskey="3" class="skip-link" id="link-busca">Ir para a busca interna (Atalho 3)</a>
+    <a href="#site-footer" accesskey="4" class="skip-link" id="link-rodape">Ir para o rodapé (Atalho 4)</a>
+  </div>
+
+  <!-- CONTAINER DA BARRA GOV.BR UNIFICADA -->
+  <!-- A barra será renderizada dinamicamente neste elemento via barra.js -->
+  <div id="barra-govbr-container" role="banner" aria-label="Cabeçalho do Governo Federal"></div>
+
+  <!-- Layout Principal do Aplicativo (Abaixo do padding de segurança) -->
+  <div class="app-layout">
+    <main id="main-content" role="main">
+      <h1 class="main-heading">📍 Painel de Coleta e Georreferenciamento</h1>
+      <p class="text-body">
+        Este protótipo de integração demonstra como o cabeçalho Gov.Br é emoldurado na aplicação sem interferir na acessibilidade mecânica do foco de teclado.
+      </p>
+
+      <!-- Área de status de autenticação (para demonstração) -->
+      <div class="auth-status" id="auth-status" role="region" aria-label="Status da autenticação">
+        <h2>🔐 Status da Autenticação</h2>
+        <div class="status-indicator" id="status-indicator">
+          <span class="status-dot loading" id="status-dot"></span>
+          <span id="status-text">Carregando informações de autenticação...</span>
+        </div>
+        <div id="user-info" style="margin-top: 8px; font-size: 14px; color: var(--color-text-secondary);">
+          Aguardando autenticação via Gov.br...
+        </div>
+        <div style="margin-top: 12px;">
+          <button type="button" id="btn-login" class="govbr-bar-link" style="background-color: #0033A0; color: #FFFFFF; border: none; border-radius: 4px; padding: 8px 16px; cursor: pointer; min-height: 48px; font-family: var(--font-family-ui); font-weight: 700;">
+            🔑 Entrar com Gov.br
+          </button>
+        </div>
+      </div>
+    </main>
+
+    <footer id="site-footer" role="contentinfo" style="margin-top: 32px; padding-top: 16px; border-top: 1px solid var(--color-neutral-medium); font-size: 14px; color: var(--color-text-secondary);">
+      <p>© 2026 IBGE - Instituto Brasileiro de Geografia e Estatística. Todos os direitos reservados.</p>
+      <p>Dados protegidos pela Lei nº 5.534/68 (Sigilo Estatístico) e pela LGPD.</p>
+    </footer>
+  </div>
+
+  <!-- ============================================================ -->
+  <!-- REQUISITOS DA BARRA GOV.BR:                                   -->
+  <!-- 1. jQuery 1.7+ deve ser carregado ANTES da barra.js           -->
+  <!-- 2. barra.js deve ser carregado após o jQuery                 -->
+  <!-- ============================================================ -->
+  <script type="text/javascript" src="https://code.jquery.com/jquery-3.7.1.min.js">
+    /* <![CDATA[ */
+    /* jQuery 3.7.1 - Requisito para a Barra Gov.Br */
+    /* A versão mínima necessária é 1.7, mas utilizamos a mais recente estável */
+    /* ]]> */
+  </script>
+
+  <!-- SCRIPT DE CARREGAMENTO DA BARRA GOV.BR -->
+  <script type="text/javascript" src="https://barra.brasil.gov.br/barra.js">
+    /* <![CDATA[ */
+    /* A barra.js irá renderizar automaticamente a Barra Gov.Br
+       no elemento com ID 'barra-govbr-container'.
+       O jQuery DEVE estar disponível globalmente neste momento. */
+    /* ]]> */
+  </script>
+
+  <!-- SCRIPT DE INICIALIZAÇÃO DO APP -->
+  <script type="text/javascript">
+    /* <![CDATA[ */
+    (function() {
+      'use strict';
+
+      // Simulação de autenticação OIDC para demonstração
+      var authStatus = {
+        isAuthenticated: false,
+        userDisplayName: null,
+        level: null,
+        amr: null
+      };
+
+      // Elementos da interface
+      var statusDot = document.getElementById('status-dot');
+      var statusText = document.getElementById('status-text');
+      var userInfo = document.getElementById('user-info');
+      var btnLogin = document.getElementById('btn-login');
+
+      // Atualiza a interface de status
+      function updateUI() {
+        if (authStatus.isAuthenticated) {
+          statusDot.className = 'status-dot online';
+          statusText.textContent = 'Autenticado via Gov.br';
+          userInfo.innerHTML = '👤 <strong>' + authStatus.userDisplayName + '</strong> (Nível: ' + authStatus.level + ')';
+          if (btnLogin) {
+            btnLogin.textContent = '🚪 Sair';
+            btnLogin.style.backgroundColor = '#E53935';
+          }
+        } else {
+          statusDot.className = 'status-dot loading';
+          statusText.textContent = 'Aguardando autenticação...';
+          userInfo.innerHTML = 'Aguardando autenticação via Gov.br...';
+          if (btnLogin) {
+            btnLogin.textContent = '🔑 Entrar com Gov.br';
+            btnLogin.style.backgroundColor = '#0033A0';
+          }
+        }
+      }
+
+      // Simula o login (para demonstração)
+      function simulateLogin() {
+        authStatus.isAuthenticated = true;
+        authStatus.userDisplayName = 'Mariana Silva';
+        authStatus.level = 'Prata';
+        authStatus.amr = 'mfa';
+        updateUI();
+        // Dispara evento para o sistema
+        var event = new CustomEvent('auth-status-changed', {
+          detail: authStatus
+        });
+        document.dispatchEvent(event);
+        console.log('[Auth] Usuário autenticado com sucesso:', authStatus.userDisplayName);
+      }
+
+      // Simula o logout
+      function simulateLogout() {
+        authStatus.isAuthenticated = false;
+        authStatus.userDisplayName = null;
+        authStatus.level = null;
+        authStatus.amr = null;
+        updateUI();
+        var event = new CustomEvent('auth-status-changed', {
+          detail: authStatus
+        });
+        document.dispatchEvent(event);
+        console.log('[Auth] Sessão encerrada.');
+      }
+
+      // Configura o botão de login/logout
+      if (btnLogin) {
+        btnLogin.addEventListener('click', function() {
+          if (authStatus.isAuthenticated) {
+            simulateLogout();
+          } else {
+            simulateLogin();
+          }
+        });
+      }
+
+      // Inicializa a UI
+      updateUI();
+
+      // Exemplo de como a Barra Gov.Br pode ser personalizada
+      // A barra é carregada via CDN e não pode ser estilizada diretamente
+      // mas podemos adicionar listeners para eventos de mudança de autenticação
+      console.log('[App] Censo Fácil inicializado com sucesso.');
+      console.log('[App] Barra Gov.Br carregada em:', document.getElementById('barra-govbr-container'));
+
+    })();
+    /* ]]> */
+  </script>
+</body>
+</html>
